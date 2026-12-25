@@ -1,0 +1,20 @@
+{
+    "cmake.cmakePath": "C:\\Program Files\\CMake\\bin\\cmake.exe",
+    "cmake.sourceDirectory": "C:/Users/nitro/Documents/PyQMLProject/PyQml-Core/pyqml-core/build_files",
+    "cmake.useCMakePresets": "never",
+    "cmake.generator": "Ninja",
+    "terminal.integrated.profiles.windows": {
+        "VS Dev": {
+            "path": "C:\\Windows\\System32\\cmd.exe",
+            "args": [
+                "/k",
+                "C:\\Program Files\\Microsoft Visual Studio\\18\\Insiders\\Common7\\Tools\\VsDevCmd.bat"
+            ]
+        }
+    },
+    "terminal.integrated.defaultProfile.windows": "VS Dev",
+    "python-envs.defaultEnvManager": "ms-python.python:system",
+    "C_Cpp.default.compilerPath": "cl.exe"
+    
+    
+}
