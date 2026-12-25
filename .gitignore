@@ -11,6 +11,10 @@ library/oguntron/cpp/src/build/
 
 library/oguntron/bindings/*.exe
 
+**/__pycache__
+
+**/*.exe
+
 # AI agent instructions and context
 **/AGENTS.md
 /Project_State.md
