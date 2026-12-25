@@ -5,14 +5,25 @@ results.py
 
 
 
-pyqml-core/cpp/src/tensor_imp_files/gpu_alloc_test.cu
+library/oguntron/cpp/src/tensor_imp_files/gpu_alloc_test.cu
 cpp/src/tensor_imp_files/*.exe
-pyqml-core/cpp/src/build/
+library/oguntron/cpp/src/build/
 
-pyqml-core/bindings/*.exe
+library/oguntron/bindings/*.exe
+
+# AI agent instructions and context
+**/AGENTS.md
+/Project_State.md
+/Rules.md
+/skills.md
+.agents/**/*.md
+.codex/**/*.md
+
+**/*.sh
 
 
+cpp/src/test_*
 
-
+cpp/test_*
 
 
