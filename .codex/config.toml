@@ -1,7 +1,0 @@
-# Keep this project's active Codex context intentionally small.
-model_context_window = 16768
-model_auto_compact_token_limit = 20000
-model_auto_compact_token_limit_scope = "total"
-
-[agents]
-max_concurrent_threads_per_session = 3
