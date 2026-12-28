@@ -1,7 +1,10 @@
 #pragma once
 
 #include <library/oguntron/cpp/Tensor/Autograd/Node.hpp>
-#include <library/oguntron/cpp/Tensor/Tensor.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/Tensor.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/factory_ops.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/binary_ops.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/unary_ops.hpp>
 
 struct SumNode : Node
 {
@@ -12,7 +15,7 @@ struct SumNode : Node
 
     std::vector<Tensor> backward(std::vector<Tensor>&& grads) override
     {
-        Tensor input_gradient = Tensor::ones(info[0].shape, info[0].type) * grads[0];
-        return {input_gradient.astype(info[0].type)};
+        Tensor input_gradient = ones(info[0].shape, info[0].type, info[0].device) * grads[0];
+        return {astype(input_gradient, info[0].type)};
     }
 };

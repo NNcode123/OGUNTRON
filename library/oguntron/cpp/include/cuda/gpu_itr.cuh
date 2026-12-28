@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cuda/std/array>
 #include <library/oguntron/cpp/include/cpp_utils.hpp>
-#include <library/oguntron/cpp/Tensor/Tensor.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/Tensor.hpp>
 #include <library/oguntron/cpp/include/cuda/tensor_itr.cuh>
 
 namespace gpu_itr
@@ -44,13 +44,13 @@ namespace gpu_itr
             return *buffer;
         }
 
-        __host__ __device__ decltype(auto) operator[](size_t index) -> TensorInfo<T, rank - 1>
+        __host__ __device__ auto operator[](size_t index) -> TensorInfo<T, rank - 1>
         {
             return TensorInfo<T, rank - 1>(
                 buffer + index * strides[0], (&dim[1]) + 1, (&strides[1]));
         }
 
-        __host__ __device__ const decltype(auto) operator[](const size_t index) const
+        __host__ __device__ const auto operator[](const size_t index) const
         {
             return TensorInfo<T, rank - 1>(
                 buffer + index * strides[0], (&dim[1]) + 1, (&strides[1]));
@@ -80,7 +80,7 @@ namespace gpu_itr
         }
 
         template <std::size_t N>
-        __host__ __device__ const decltype(auto) operator[](
+        __host__ __device__ decltype(auto) operator[](
             const cuda::std::array<size_t, N>& indices) const
         {
             static_assert(N > 0, "TensorInfo requires at least one index");
@@ -120,7 +120,7 @@ namespace gpu_itr
 
                 new_strides[dim] == false;
 
-                buf += strides[dim] * dim_size;
+                buff += strides[dim] * dim_size;
             }
 
             size_t i = 0;
@@ -135,11 +135,11 @@ namespace gpu_itr
                 }
             }
 
-            return TensorInfo<T, rank - N>(buffer, &new_dim[0], &new_strd[0])
+            return TensorInfo<T, rank - N>(buffer, &new_dim[0], &new_strd[0]);
         }
 
         template <std::size_t N>
-        __host__ __device__ const decltype(auto) operator[](
+        __host__ __device__ const auto operator[](
             const cuda::std::array<Dimension, N>& dims) const
         {
 
@@ -156,7 +156,7 @@ namespace gpu_itr
 
                 new_strides[dim] == false;
 
-                buf += strides[dim] * dim_size;
+                buff += strides[dim] * dim_size;
             }
 
             size_t i = 0;
@@ -171,7 +171,7 @@ namespace gpu_itr
                 }
             }
 
-            return TensorInfo<T, rank - N>(buffer, &new_dim[0], &new_strd[0])
+            return TensorInfo<T, rank - N>(buffer, &new_dim[0], &new_strd[0]);
         }
     };
 

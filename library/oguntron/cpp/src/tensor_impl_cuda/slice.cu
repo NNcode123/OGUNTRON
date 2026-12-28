@@ -25,7 +25,10 @@ namespace gpu_itr
             if (linear_index >= output_size)
                 return;
 
-            output[linear_index] = *input.at_linear(linear_index, advanced_offsets.data());
+            T* OGU_CUDA_RESTRICT out_ptr = output;
+            const T* OGU_CUDA_RESTRICT in_ptr =
+                input.at_linear(linear_index, advanced_offsets.data());
+            out_ptr[linear_index] = *in_ptr;
         }
 
         inline bool normalize_fancy_index(std::int64_t& index, std::size_t axis_size)

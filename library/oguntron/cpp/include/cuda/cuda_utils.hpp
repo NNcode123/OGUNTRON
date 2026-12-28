@@ -6,6 +6,17 @@
 #include <stdexcept>
 #include <string>
 
+
+#ifdef __CUDACC__
+#define OGU_CUDA_RESTRICT __restrict__
+#else
+#ifdef _WIN32
+#define OGU_CUDA_RESTRICT __restrict
+#else
+#define OGU_CUDA_RESTRICT __restrict__
+#endif
+#endif
+
 #ifndef MODE
 #define MODE 0
 #endif
@@ -18,6 +29,7 @@
 
 #define THREADS_X 256
 #define THREADS_Y 1
+#define NUMWARPS THREADS_X/32
 #define MAXBLOCKS 65535
 
 #define CUDA_CHECK(cond)                                                                           \
@@ -65,16 +77,3 @@ inline void memcpy_cpu_to_gpu(void* gpu_ptr, const void* ptr, size_t size)
     CUDA_CHECK(cudaMemcpy(gpu_ptr, ptr, size, cudaMemcpyHostToDevice));
 }
 
-
-/*
-class CUDAContext {
-
-    cudaStream_t stream;
-
-    private:
-
-
-
-};
-
-*/

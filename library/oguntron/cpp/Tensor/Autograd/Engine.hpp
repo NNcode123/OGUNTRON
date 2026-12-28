@@ -1,5 +1,7 @@
-#include <library/oguntron/cpp/Tensor/Tensor.hpp>
+#pragma once
+#include <library/oguntron/cpp/Tensor/ops/include/Tensor.hpp>
 #include <library/oguntron/cpp/Tensor/Autograd/Node.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/factory_ops.hpp>
 
 struct Engine
 {
@@ -66,8 +68,9 @@ struct Engine
 
         std::vector<size_t> shape = start->info[0].shape;
         auto Type = start->info[0].type;
+        auto device = start->info[0].device;
 
-        buffer[start] = {Tensor::ones(shape, Type)};
+        buffer[start] = {ones(shape, Type, device)};
 
         while (!tasks.empty())
         {

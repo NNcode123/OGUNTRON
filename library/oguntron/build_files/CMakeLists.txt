@@ -51,15 +51,15 @@ find_package(pybind11 REQUIRED)
 
 set(OGUNTRON_DIR ${PROJECT_SOURCE_DIR}/..)
 set(OGUNTRON_ROOT ${OGUNTRON_DIR}/../..)
-set(BINDINGS_DIR ${OGUNTRON_DIR}/bindings)
+set(BINDINGS_DIR ${OGUNTRON_DIR}/python/bindings)
 set(CPP_DIR ${OGUNTRON_DIR}/cpp)
 
 include_directories(${OGUNTRON_ROOT})
 include_directories(${CPP_DIR}/include)
 
 if(USE_CUDA)
-    set_source_files_properties(${CPP_DIR}/Tensor/binary_ops.cpp PROPERTIES LANGUAGE CUDA)
-    set_source_files_properties(${CPP_DIR}/Tensor/unary_ops.cpp PROPERTIES LANGUAGE CUDA)
+    set_source_files_properties(${CPP_DIR}/Tensor/ops/src/binary_ops.cpp PROPERTIES LANGUAGE CUDA)
+    set_source_files_properties(${CPP_DIR}/Tensor/ops/src/unary_ops.cpp PROPERTIES LANGUAGE CUDA)
 endif()
 
 function(oguntron_configure_cuda_target target)
@@ -79,12 +79,15 @@ endfunction()
 add_executable(test
     ${CPP_DIR}/src/test.cpp
     ${CPP_DIR}/src/Allocator.cpp
-    ${CPP_DIR}/Tensor/binary_ops.cpp
-    ${CPP_DIR}/Tensor/unary_ops.cpp
-    ${CPP_DIR}/Tensor/grad_utils.cpp
+    ${CPP_DIR}/Tensor/ops/src/binary_ops.cpp
+    ${CPP_DIR}/Tensor/ops/src/unary_ops.cpp
+    ${CPP_DIR}/Tensor/ops/src/reduce_ops.cpp
+    ${CPP_DIR}/Tensor/ops/src/factory_ops.cpp
+    ${CPP_DIR}/Tensor/ops/src/grad_utils.cpp
     ${CPP_DIR}/Tensor/Autograd/grad_helper.cpp
 )
 if(USE_CUDA)
+    target_sources(test PRIVATE ${CPP_DIR}/src/tensor_impl_cuda/factory_funcs.cu)
     oguntron_configure_cuda_target(test)
 endif()
 add_executable(allocator_stress ${CPP_DIR}/src/test.cpp ${CPP_DIR}/src/Allocator.cpp)
@@ -94,9 +97,12 @@ if(USE_CUDA)
         add_executable(cuda_binary_smoke
             ${CPP_DIR}/tests/cuda_binary_smoke.cpp
             ${CPP_DIR}/src/Allocator.cpp
-            ${CPP_DIR}/Tensor/binary_ops.cpp
-            ${CPP_DIR}/Tensor/unary_ops.cpp
-            ${CPP_DIR}/Tensor/grad_utils.cpp
+            ${CPP_DIR}/Tensor/ops/src/binary_ops.cpp
+            ${CPP_DIR}/Tensor/ops/src/unary_ops.cpp
+            ${CPP_DIR}/Tensor/ops/src/reduce_ops.cpp
+            ${CPP_DIR}/Tensor/ops/src/factory_ops.cpp
+            ${CPP_DIR}/src/tensor_impl_cuda/factory_funcs.cu
+            ${CPP_DIR}/Tensor/ops/src/grad_utils.cpp
             ${CPP_DIR}/Tensor/Autograd/grad_helper.cpp
         )
         oguntron_configure_cuda_target(cuda_binary_smoke)
@@ -104,6 +110,19 @@ if(USE_CUDA)
         if(OpenMP_CXX_FOUND)
             target_link_libraries(cuda_binary_smoke PRIVATE OpenMP::OpenMP_CXX)
         endif()
+    endif()
+    if(EXISTS "${CPP_DIR}/src/tensor_impl_cuda/kernel_benchmark.cu")
+        add_executable(cuda_kernel_benchmark
+            ${CPP_DIR}/src/tensor_impl_cuda/kernel_benchmark.cu
+            ${CPP_DIR}/src/tensor_impl_cuda/matmul.cu
+            ${CPP_DIR}/src/tensor_impl_cuda/gpu_reduce_op.cu
+        )
+        oguntron_configure_cuda_target(cuda_kernel_benchmark)
+        target_include_directories(cuda_kernel_benchmark PRIVATE
+            ${OGUNTRON_ROOT}
+            ${CPP_DIR}/include
+        )
+        target_link_libraries(cuda_kernel_benchmark PRIVATE CUDA::cudart CUDA::cublas)
     endif()
 endif()
 if(MSVC)
@@ -113,14 +132,17 @@ endif()
 if(EXISTS "${BINDINGS_DIR}/tens_test.cpp")
     add_executable(test_2
         ${BINDINGS_DIR}/tens_test.cpp
-        ${CPP_DIR}/Tensor/binary_ops.cpp
-        ${CPP_DIR}/Tensor/unary_ops.cpp
-        ${CPP_DIR}/Tensor/grad_utils.cpp
+        ${CPP_DIR}/Tensor/ops/src/binary_ops.cpp
+        ${CPP_DIR}/Tensor/ops/src/unary_ops.cpp
+        ${CPP_DIR}/Tensor/ops/src/reduce_ops.cpp
+        ${CPP_DIR}/Tensor/ops/src/factory_ops.cpp
+        ${CPP_DIR}/Tensor/ops/src/grad_utils.cpp
         ${CPP_DIR}/Tensor/Autograd/grad_helper.cpp
     )
     target_link_libraries(test_2 PRIVATE pybind11::module)
     target_link_libraries(test_2 PRIVATE CUDA::cudart)
     if(USE_CUDA)
+        target_sources(test_2 PRIVATE ${CPP_DIR}/src/tensor_impl_cuda/factory_funcs.cu)
         oguntron_configure_cuda_target(test_2)
     endif()
 endif()
@@ -137,14 +159,17 @@ set(OGUNTRON_SOURCES
     ${BINDINGS_DIR}/tensor_init.cpp
     ${BINDINGS_DIR}/context_manager.cpp
     ${CPP_DIR}/src/Allocator.cpp
-    ${CPP_DIR}/Tensor/binary_ops.cpp
-    ${CPP_DIR}/Tensor/unary_ops.cpp
+    ${CPP_DIR}/Tensor/ops/src/binary_ops.cpp
+    ${CPP_DIR}/Tensor/ops/src/unary_ops.cpp
+    ${CPP_DIR}/Tensor/ops/src/reduce_ops.cpp
+    ${CPP_DIR}/Tensor/ops/src/factory_ops.cpp
     ${CPP_DIR}/Tensor/Autograd/grad_helper.cpp
     ${BINDINGS_DIR}/dtype_bindings.cpp
-    ${CPP_DIR}/Tensor/grad_utils.cpp
+    ${CPP_DIR}/Tensor/ops/src/grad_utils.cpp
 )
 if(USE_CUDA)
     list(APPEND OGUNTRON_SOURCES
+        ${CPP_DIR}/src/tensor_impl_cuda/factory_funcs.cu
         ${CPP_DIR}/src/tensor_impl_cuda/slice.cu
         ${CPP_DIR}/src/tensor_impl_cuda/MEM_LOGGER.cu
     )

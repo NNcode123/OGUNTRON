@@ -5,7 +5,7 @@
 #include <vector>
 
 #include <library/oguntron/cpp/include/VectorRef.hpp>
-#include <library/oguntron/cpp/Tensor/Tensor.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/Tensor.hpp>
 #include "function_ref.hpp"
 
 enum class DType;

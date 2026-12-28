@@ -21,7 +21,8 @@ library/oguntron/bindings/*.exe
 /Rules.md
 /skills.md
 .agents/**/*.md
-.codex/**/*.md
+.codex/*.*
+!.codex/config.toml
 
 **/*.sh
 

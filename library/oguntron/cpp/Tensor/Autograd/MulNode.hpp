@@ -1,5 +1,9 @@
-#include <library/oguntron/cpp/Tensor/Tensor.hpp>
+
+#include <library/oguntron/cpp/Tensor/ops/include/Tensor.hpp>
+
 #include <library/oguntron/cpp/Tensor/Autograd/Node.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/unary_ops.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/binary_ops.hpp>
 
 struct MulNode : public Node
 {
@@ -19,9 +23,9 @@ struct MulNode : public Node
     std::vector<Tensor> backward(std::vector<Tensor>&& args) override
     {
 
-        Tensor lhs_rw = Tensor::unbroadcast(rhs * args[0], info[0].shape);
-        Tensor rhs_rw = Tensor::unbroadcast(lhs * args[0], info[1].shape);
+        Tensor lhs_rw = unbroadcast(rhs * args[0], info[0].shape);
+        Tensor rhs_rw = unbroadcast(lhs * args[0], info[1].shape);
 
-        return {lhs_rw.astype(info[0].type), rhs_rw.astype(info[1].type)};
+        return {astype(lhs_rw, info[0].type), astype(rhs_rw, info[1].type)};
     }
 };

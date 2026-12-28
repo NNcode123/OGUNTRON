@@ -1,5 +1,5 @@
 #include <library/oguntron/cpp/Tensor/Autograd/Node.hpp>
-#include <library/oguntron/cpp/Tensor/Tensor.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/Tensor.hpp>
 #include <iostream>
 
 struct AccumulateGradNode : public Node

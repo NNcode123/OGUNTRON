@@ -1,0 +1,6 @@
+# ninja log v6
+46	924	8201964210132753	CMakeFiles/oguntron.dir/C_/Users/nitro/Documents/OGUNTRONPROJECT/library/oguntron/cpp/src/Allocator.cpp.obj	d0ae80f66e624ae3
+69	1236	8201964210368169	CMakeFiles/oguntron.dir/C_/Users/nitro/Documents/OGUNTRONPROJECT/library/oguntron/cpp/Tensor/ops/src/factory_ops.cpp.obj	7731851883b4a7aa
+30	2619	8201964209983605	CMakeFiles/oguntron.dir/C_/Users/nitro/Documents/OGUNTRONPROJECT/library/oguntron/python/bindings/pybind_module.cpp.obj	20cdc366119bb08
+42	2866	8201964210087747	CMakeFiles/oguntron.dir/C_/Users/nitro/Documents/OGUNTRONPROJECT/library/oguntron/python/bindings/context_manager.cpp.obj	31e68043723d3b1c
+83	2970	8201964210511108	CMakeFiles/oguntron.dir/C_/Users/nitro/Documents/OGUNTRONPROJECT/library/oguntron/python/bindings/dtype_bindings.cpp.obj	e383b1803334187a

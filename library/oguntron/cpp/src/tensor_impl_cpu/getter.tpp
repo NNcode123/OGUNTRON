@@ -130,3 +130,42 @@ tensor<T> tensor<T>::tensor_view(const StorageRef& buffer,
     u.t_size = te_size;
     return u;
 }
+
+// This helper detects when a tensor can be collapsed into a larger contiguous block and
+// reports the collapsed element count together with the axis where the collapse starts.
+template <typename T> std::pair<size_t, size_t> tensor<T>::collapse_size() const
+{
+    if (strides_.back() != 1)
+    {
+        return {1, 0};
+    }
+    size_t cur_size = dim_.back();
+    size_t collapse_offset = dim_.size() - 2;
+    for (size_t i = dim_.size() - 1; i > 0; --i)
+    {
+        if (strides_[i - 1] == (int64_t)dim_[i] * strides_[i])
+        {
+            cur_size *= dim_[i - 1];
+            collapse_offset = i - 1;
+        }
+        else
+        {
+            break;
+        }
+    }
+    return {cur_size, collapse_offset};
+}
+
+// This helper checks whether the tensor's current strides match a standard contiguous layout,
+// which is important because many operations can be accelerated when that condition holds.
+template <typename T> bool tensor<T>::is_contiguous() const
+{
+    int64_t expect = 1;
+    for (size_t i = dim_.size(); i-- > 0;)
+    {
+        if (strides_[i] != expect)
+            return false;
+        expect *= dim_[i];
+    }
+    return true;
+}

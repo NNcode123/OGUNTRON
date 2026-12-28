@@ -1,0 +1,5 @@
+C:/Users/nitro/Documents/OGUNTRONPROJECT/library/oguntron/build_cpu/CMakeFiles/test.dir
+C:/Users/nitro/Documents/OGUNTRONPROJECT/library/oguntron/build_cpu/CMakeFiles/allocator_stress.dir
+C:/Users/nitro/Documents/OGUNTRONPROJECT/library/oguntron/build_cpu/CMakeFiles/oguntron.dir
+C:/Users/nitro/Documents/OGUNTRONPROJECT/library/oguntron/build_cpu/CMakeFiles/edit_cache.dir
+C:/Users/nitro/Documents/OGUNTRONPROJECT/library/oguntron/build_cpu/CMakeFiles/rebuild_cache.dir

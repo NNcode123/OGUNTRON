@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <iostream>
 #include <library/oguntron/cpp/Tensor/Autograd/Edge.hpp>
-#include <library/oguntron/cpp/Tensor/dtype.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/dtype.hpp>
 #include <unordered_set>
 #include <queue>
 
@@ -21,6 +21,8 @@ struct InputMetadata
     std::vector<size_t> shape;
 
     DType type;
+
+    Device device;
 };
 
 struct Node : public refcount

@@ -1,5 +1,6 @@
 #include <library/oguntron/cpp/Tensor/Autograd/Node.hpp>
-#include <library/oguntron/cpp/Tensor/Tensor.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/unary_ops.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/binary_ops.hpp>
 
 struct SubNode : Node
 {
@@ -35,9 +36,9 @@ struct SubNode : Node
 
         */
 
-        auto da = Tensor::unbroadcast(grads[0], info[0].shape);
-        auto db = Tensor::unbroadcast(grads[0], info[1].shape) * (-1);
+        auto da = unbroadcast(grads[0], info[0].shape);
+        auto db = unbroadcast(grads[0], info[1].shape) * (-1);
 
-        return {da.astype(info[0].type), db.astype(info[1].type)};
+        return {astype(da, info[0].type), astype(db, info[1].type)};
     }
 };

@@ -1,8 +1,8 @@
 #include <library/oguntron/cpp/include/cuda/tensor_itr.cuh>
 #include <library/oguntron/cpp/include/cuda/unary.cuh>
 #include <library/oguntron/cpp/include/cuda/cuda_utils.hpp>
-#include <library/oguntron/cpp/Tensor/Tensor.hpp>
 
+#include <cstdint>
 #include <stdexcept>
 
 namespace gpu_itr
@@ -17,9 +17,11 @@ namespace gpu_itr
             return;
         }
 
-        U* a_ptr = a.offset_at_index(pos, a.dim, a.strides, static_cast<int>(a.ndim));
+        U* OGU_CUDA_RESTRICT a_ptr = a.index(pos);
 
-        out.buffer[pos] = *a_ptr;
+        U* OGU_CUDA_RESTRICT out_ptr = out.buffer;
+
+        out_ptr[pos] = *a_ptr;
 
     }
 
@@ -53,9 +55,11 @@ namespace gpu_itr
             return;
         }
 
-        U* a_ptr = a.offset_at_index(pos, a.dim, a.strides, static_cast<int>(a.ndim));
+        U* OGU_CUDA_RESTRICT a_ptr = a.index(pos);
 
-        out.buffer[pos] = op(*a_ptr);
+        U* OGU_CUDA_RESTRICT out_ptr = out.buffer;
+
+        out_ptr[pos] = op(*a_ptr);
 
     }
 
@@ -80,40 +84,5 @@ namespace gpu_itr
             input, output, output_size, op);
         CUDA_CHECK(cudaGetLastError());
     }
-
-template <typename T>
-__global__ void fill_kernel(TensorItr<T> output, std::size_t count, T value)
-{
-    const std::size_t start =
-        static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
-    const std::size_t stride =
-        static_cast<std::size_t>(blockDim.x) * gridDim.x;
-    for (std::size_t index = start; index < count; index += stride)
-    {
-        *output.offset_at_index(
-            index, output.dim, output.strides, static_cast<int>(output.ndim)) = value;
-    }
-}
-
-template <typename T>
-void launch_fill(TensorItr<T> output, std::size_t count, T value)
-{
-    if (count == 0)
-    {
-        return;
-    }
-
-    const std::size_t required_blocks =
-        count / (THREADS_X * THREADS_Y) +
-        static_cast<std::size_t>(count % (THREADS_X * THREADS_Y) != 0);
-
-    const unsigned int blocks = static_cast<unsigned int>(
-        required_blocks < MAXBLOCKS ? required_blocks : MAXBLOCKS);
-
-    fill_kernel<<<dim3(blocks, 1, 1), dim3(THREADS_X, THREADS_Y, 1)>>>(
-        output, count, value);
-
-    CUDA_CHECK(cudaGetLastError());
-}
 
 } // namespace gpu_itr

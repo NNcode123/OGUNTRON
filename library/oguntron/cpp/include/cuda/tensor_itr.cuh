@@ -16,9 +16,23 @@
 
 namespace gpu_itr
 {
+
+    struct ReducePlan {
+
+        size_t free_dims[MAX_DIM];
+        int64_t free_strides[MAX_DIM];
+        size_t reduce_dims[MAX_DIM];
+        int64_t reduce_strides[MAX_DIM];
+        size_t reduce_ndim;
+        size_t free_ndim;
+
+    };
+
+    
     // Runtime-rank iterator shared by CUDA slicing kernels. A runtime rank lets
     // AxisInfo preprocessing remove integer-indexed axes without a separate
     // kernel instantiation for every input/output rank pair.
+
     template <typename T> struct TensorItr
     {
         T* RESTRICT buffer;
@@ -57,7 +71,7 @@ namespace gpu_itr
             return buffer + physical_offset;
         }
 
-        __host__ __device__ T* offset_at_index(size_t linear_idx,
+        __host__ __device__ T* index_impl(size_t linear_idx,
         const size_t* sizes, const int64_t* strides, int ndim) const {
 
             T* offset_ptr = buffer;
@@ -76,6 +90,15 @@ namespace gpu_itr
 
 
         }
+        __host__ __device__ T* index(size_t linear_idx) {
+            return index_impl(linear_idx, dim, strides, ndim);
+        }
+
+        __host__ __device__ TensorItr<T> reduce_tens(size_t linear_idx, ReducePlan plan) {
+            T* RESTRICT ptr = index_impl(linear_idx, plan.free_dims, plan.free_strides, plan.free_ndim);
+            
+            return TensorItr<T>(ptr, plan.reduce_dims, plan.reduce_strides, plan.reduce_ndim);
+        }
 
         // Integer-indexed axes are already absent from the supplied output
         // metadata; offset advances the pointer to the logical first element.
@@ -86,5 +109,8 @@ namespace gpu_itr
         {
             return TensorItr<T>(buffer + offset, dimensions, element_strides, dimensions_count);
         }
+
+
+        
     };
 } // namespace gpu_itr

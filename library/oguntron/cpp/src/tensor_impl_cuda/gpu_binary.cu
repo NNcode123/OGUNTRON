@@ -17,11 +17,13 @@ namespace gpu_itr {
 
         }
 
-        U* a_ptr = a.offset_at_index(pos, a.dim, a.strides, a.ndim );
+        U* OGU_CUDA_RESTRICT a_ptr = a.index(pos);
 
-        V* b_ptr = b.offset_at_index(pos, b.dim, b.strides, b.ndim);
+        V* OGU_CUDA_RESTRICT b_ptr = b.index(pos);
 
-        out.buffer[pos] = op(*a_ptr, *b_ptr);
+        R* OGU_CUDA_RESTRICT out_ptr = out.buffer;
+
+        out_ptr[pos] = op(*a_ptr, *b_ptr);
     }
 
     template <typename U, typename V, typename BinaryOp>

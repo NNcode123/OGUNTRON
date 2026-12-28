@@ -3,7 +3,7 @@
 #include <Windows.h>
 #include <library/oguntron/cpp/include/Storage/Allocator.hpp>
 #else
-#include <library/oguntron/cpp/Tensor/Tensor.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/Tensor.hpp>
 #include <library/oguntron/cpp/include/TensorBuilder.hpp>
 #endif
 #include <iostream>
@@ -896,9 +896,9 @@ int main()
         "TensorBuilder computes broadcast metadata",
         [&]
         {
-            Tensor left = Tensor::empty({2, 1}, Device::CPU, DType::Int32);
-            Tensor right = Tensor::empty({1, 3}, Device::CPU, DType::Float64);
-            Tensor output = Tensor::empty({}, Device::CPU, DType::Float64);
+            Tensor left = empty({2, 1}, Device::CPU, DType::Int32);
+            Tensor right = empty({1, 3}, Device::CPU, DType::Float64);
+            Tensor output = empty({}, Device::CPU, DType::Float64);
             TensorBuilder builder;
             builder.add_input(left);
             builder.add_input(right);
@@ -936,7 +936,7 @@ int main()
         "positive step and exclusive stop",
         [&]
         {
-            auto result = slice_base.slice(Slice(0, 3), Slice(0, 4, 2));
+            auto result = slice(slice_base, Slice(0, 3), Slice(0, 4, 2));
             require_slice(result.shape() == std::vector<size_t>({3, 2}), "unexpected shape");
             require_slice(value_at(result, {0, 0}) == 0 && value_at(result, {0, 1}) == 2 &&
                               value_at(result, {2, 1}) == 10,
@@ -961,7 +961,7 @@ int main()
     run_slice_test("negative indices",
                    [&]
                    {
-                       auto result = slice_base.slice(Slice(-2, -1), Slice(-3, -1));
+                       auto result = slice(slice_base, Slice(-2, -1), Slice(-3, -1));
                        require_slice(result.shape() == std::vector<size_t>({1, 2}),
                                      "unexpected negative-index shape");
                        require_slice(value_at(result, {0, 0}) == 5 && value_at(result, {0, 1}) == 6,
@@ -970,7 +970,7 @@ int main()
     run_slice_test("reverse slice",
                    [&]
                    {
-                       auto result = slice_base.slice(Slice(-1, -4, -1), Slice(-1, -5, -1));
+                       auto result = slice(slice_base, Slice(-1, -4, -1), Slice(-1, -5, -1));
                        require_slice(result.shape() == std::vector<size_t>({3, 4}),
                                      "unexpected reverse shape");
                        require_slice(value_at(result, {0, 0}) == 11 &&
@@ -980,7 +980,7 @@ int main()
     run_slice_test("reverse stride two",
                    [&]
                    {
-                       auto result = slice_base.slice(Slice(2, -1, -1), Slice(3, -1, -2));
+                       auto result = slice(slice_base, Slice(2, -1, -1), Slice(3, -1, -2));
                        require_slice(result.shape() == std::vector<size_t>({3, 2}),
                                      "unexpected reverse-stride shape");
                        require_slice(value_at(result, {0, 0}) == 11 &&
@@ -992,20 +992,20 @@ int main()
         "slice view and nested reverse",
         [&]
         {
-            auto view = slice_base.slice_view(Slice(0, 3), Slice(0, 4, 2));
+            auto view = slice_view(slice_base, Slice(0, 3), Slice(0, 4, 2));
             require_slice(value_at(view, {2, 1}) == 10, "view selected wrong element");
-            auto nested = view.slice_view(Slice(-1, -4, -1), Slice(-1, -3, -1));
+            auto nested = slice_view(view, Slice(-1, -4, -1), Slice(-1, -3, -1));
             require_slice(nested.shape() == std::vector<size_t>({3, 2}), "unexpected nested shape");
             require_slice(value_at(nested, {0, 0}) == 10 && value_at(nested, {2, 1}) == 0,
                           "nested view offset/stride is wrong");
-            auto copied = nested.slice(Slice(0, 3), Slice(0, 2));
+            auto copied = slice(nested, Slice(0, 3), Slice(0, 2));
             require_slice(value_at(copied, {0, 0}) == 10 && value_at(copied, {2, 1}) == 0,
                           "copy of nested view is wrong");
         });
     run_slice_test("integer-indexed view removes an axis",
                    [&]
                    {
-                       auto row = slice_base.slice_view(Index{1});
+                       auto row = slice_view(slice_base, Index{1});
                        require_slice(row.shape() == std::vector<size_t>({4}) &&
                                          value_at(row, {0}) == 4 && value_at(row, {3}) == 7,
                                      "integer-indexed view shape or offset is wrong");
@@ -1017,7 +1017,7 @@ int main()
             Tensor escaped = []
             {
                 Tensor temporary(std::vector<int32_t>{20, 21, 22, 23}, {2, 2}, DType::Int32);
-                return temporary.slice_view(Slice(1, 2), Slice(0, 2));
+                return slice_view(temporary, Slice(1, 2), Slice(0, 2));
             }();
             require_slice(value_at(escaped, {0, 0}) == 22 && value_at(escaped, {0, 1}) == 23,
                           "view lost its backing storage after source destruction");
@@ -1025,7 +1025,7 @@ int main()
     run_slice_test("empty slice",
                    [&]
                    {
-                       auto result = slice_base.slice(Slice(1, 1), Slice(0, 4));
+                       auto result = slice(slice_base, Slice(1, 1), Slice(0, 4));
                        require_slice(result.get_size() == 0 && result.shape()[0] == 0,
                                      "empty slice has incorrect shape");
                    });
@@ -1035,7 +1035,7 @@ int main()
                        bool threw = false;
                        try
                        {
-                           (void)slice_base.slice(Slice(0, 2, 0), Slice(0, 4));
+                           (void)slice(slice_base, Slice(0, 2, 0), Slice(0, 4));
                        }
                        catch (const std::invalid_argument&)
                        {
@@ -1046,7 +1046,7 @@ int main()
     run_slice_test("oversized slice stop clips to axis length",
                    [&]
                    {
-                       auto result = slice_base.slice(Slice(0, 9), Slice(0, 99));
+                       auto result = slice(slice_base, Slice(0, 9), Slice(0, 99));
                        require_slice(result.shape() == std::vector<size_t>({3, 4}) &&
                                          value_at(result, {2, 3}) == 11,
                                      "oversized stop did not clip like a normal slice");
@@ -1054,7 +1054,7 @@ int main()
     run_slice_test("slice copy owns independent storage",
                    [&]
                    {
-                       auto copied = slice_base.slice(Slice(0, 3), Slice(0, 4));
+                       auto copied = slice(slice_base, Slice(0, 3), Slice(0, 4));
                        require_slice(copied.data_ptr<int32_t>() != slice_base.data_ptr<int32_t>(),
                                      "copy aliases the original buffer");
                        copied.data_ptr<int32_t>()[0] = 99;
@@ -1073,7 +1073,7 @@ int main()
                    [&]
                    {
                        Tensor empty_base(std::vector<int32_t>{}, {0, 4}, DType::Int32);
-                       auto result = empty_base.slice(Slice(0, 0), Slice(0, 4));
+                       auto result = slice(empty_base, Slice(0, 0), Slice(0, 4));
                        require_slice(result.shape() == std::vector<size_t>({0, 4}) &&
                                          result.get_size() == 0,
                                      "empty tensor axis produced the wrong result shape");
@@ -1120,7 +1120,7 @@ int main()
     run_slice_test("scalar result from full integer indexing",
                    [&]
                    {
-                       auto scalar = slice_base.slice(Index{1}, Index{2});
+                       auto scalar = slice(slice_base, Index{1}, Index{2});
                        require_slice(scalar.shape().empty() && scalar.get_size() == 1 &&
                                          scalar.data_ptr<int32_t>()[0] == 6,
                                      "scalar indexing produced the wrong result");
@@ -1131,7 +1131,7 @@ int main()
                        bool threw = false;
                        try
                        {
-                           (void)slice_base.slice(Slice(0, 1), Slice(0, 1), Slice(0, 1));
+                           (void)slice(slice_base, Slice(0, 1), Slice(0, 1), Slice(0, 1));
                        }
                        catch (const std::invalid_argument&)
                        {
@@ -1142,7 +1142,7 @@ int main()
     run_slice_test("negative integer index selects final row",
                    [&]
                    {
-                       auto result = slice_base.slice(Index{-1}, Slice(0, 4));
+                       auto result = slice(slice_base, Index{-1}, Slice(0, 4));
                        require_slice(result.shape() == std::vector<size_t>({4}) &&
                                          value_at(result, {0}) == 8 && value_at(result, {3}) == 11,
                                      "negative integer index selected the wrong row");
@@ -1153,7 +1153,7 @@ int main()
                        bool threw = false;
                        try
                        {
-                           (void)slice_base.slice(Index{3});
+                           (void)slice(slice_base, Index{3});
                        }
                        catch (const std::out_of_range&)
                        {
@@ -1164,7 +1164,7 @@ int main()
     run_slice_test("empty range descriptor returns an empty result",
                    [&]
                    {
-                       auto result = slice_base.slice(Range(std::vector<int64_t>{}), Slice(0, 4));
+                       auto result = slice(slice_base, Range(std::vector<int64_t>{}), Slice(0, 4));
                        require_slice(result.shape() == std::vector<size_t>({0, 4}) &&
                                          result.get_size() == 0,
                                      "empty range descriptor did not produce an empty result");
@@ -1175,7 +1175,7 @@ int main()
                        bool threw = false;
                        try
                        {
-                           (void)slice_base.slice(Range({0, 3}), Slice(0, 4));
+                           (void)slice(slice_base, Range({0, 3}), Slice(0, 4));
                        }
                        catch (const std::out_of_range&)
                        {
@@ -1186,7 +1186,7 @@ int main()
     run_slice_test("nonmonotonic range indices traverse correctly",
                    [&]
                    {
-                       auto result = slice_base.slice(Range({2, 0}), Range({3, 1}));
+                       auto result = slice(slice_base, Range({2, 0}), Range({3, 1}));
                        require_slice(
                            result.shape() == std::vector<size_t>({2, 2}) &&
                                value_at(result, {0, 0}) == 11 && value_at(result, {0, 1}) == 9 &&
@@ -1196,7 +1196,7 @@ int main()
     run_slice_test("negative range indices normalize to axis coordinates",
                    [&]
                    {
-                       auto result = slice_base.slice(Range({-1, -3}), Range({-1, -3}));
+                       auto result = slice(slice_base, Range({-1, -3}), Range({-1, -3}));
                        require_slice(value_at(result, {0, 0}) == 11 &&
                                          value_at(result, {1, 1}) == 1,
                                      "negative range indices selected the wrong elements");
@@ -1222,7 +1222,7 @@ int main()
     tensor<int> t = tensor<int>(dataN, dims);
 
     std::cout << std::endl;
-    std::cout << t.slice(Slice(1, -3, -1), Slice(1, -3, -1), Slice(1, -3, -1));
+    std::cout << slice(t, Slice(1, -3, -1), Slice(1, -3, -1), Slice(1, -3, -1));
 
     std::vector<int> datas(100);
     for (int i = 0; i < 100; ++i)
@@ -1239,9 +1239,9 @@ int main()
     std::cout << tens << std::endl;
     std::cout << std::endl;
     std::cout << std::endl;
-    std::cout << tens.slice_view(Slice(-1, -4, -1), Slice(-1, -5, -2)) << std::endl;
+    std::cout << slice_view(tens, Slice(-1, -4, -1), Slice(-1, -5, -2)) << std::endl;
     std::cout << "\n\n";
-    tensor<int> slice_tens = tens.slice(Slice(-1, -4, -1), Slice(-1, -5, -2));
+    tensor<int> slice_tens = slice(tens, Slice(-1, -4, -1), Slice(-1, -5, -2));
     std::cout << std::endl;
     std::cout << slice_tens << std::endl;
 
@@ -1262,7 +1262,8 @@ int main()
     std::cout << tensS << "\n\n";
 
     // ----------- First slice: VIEW (all negative) -----------
-    auto v = tensS.slice_view(
+    auto v = slice_view(
+        tensS,
         Slice(-1, -6, -1), // axis 0 → [4,3,2,1,0]
         Slice(-1, -5, -2), // axis 1 → [3,1]
         Slice(-1, -3, -1)  // axis 2 → [1,0]
@@ -1272,7 +1273,8 @@ int main()
     std::cout << v << "\n\n";
 
     // ----------- Second slice: COPY (still negative) -----------
-    auto c = v.slice(
+    auto c = slice(
+        v,
         Slice(-1, -4, -1), // reverse first 3 along axis 0
         Slice(-1, -3, -1), // reverse axis 1
         Slice(-1, -2, -1)  // take only first element of axis 2
@@ -1301,7 +1303,8 @@ int main()
     std::cout << tensS << "\n\n";
 
     // ---------------- Iteration 1: VIEW (neg, pos, neg) ----------------
-    auto v1 = tensS.slice(
+    auto v1 = slice(
+        tensS,
         Slice(-1, -6, -1), // axis 0: reverse
         Slice(0, 4, 2),    // axis 1: even columns
         Slice(-1, -3, -1)  // axis 2: reverse
@@ -1311,7 +1314,8 @@ int main()
     std::cout << v1 << "\n\n";
 
     // ---------------- Iteration 2: COPY (pos, neg, pos) ----------------
-    auto c2 = v1.slice(
+    auto c2 = slice(
+        v1,
         Slice(0, 3, 1),  // axis 0
         Slice(2, 0, -1), // axis 1
         Slice(0, 1, 1)   // axis 2
@@ -1321,7 +1325,8 @@ int main()
     std::cout << c2 << "\n\n";
 
     // ---------------- Iteration 3: VIEW (neg, neg, neg) ----------------
-    auto v3 = c2.slice_view(
+    auto v3 = slice_view(
+        c2,
         Slice(-1, -4, -1),
         Slice(-1, -3, -1),
         Slice(-1, -2, -1));
@@ -1330,7 +1335,8 @@ int main()
     std::cout << v3 << "\n\n";
 
     // ---------------- Iteration 4: COPY (mixed) ----------------
-    auto c4 = v3.slice(
+    auto c4 = slice(
+        v3,
         Slice(0, 2),
         Slice(1, -1, -1),
         Slice(0, 1));
@@ -1364,7 +1370,8 @@ int main()
     // ============================================================
     // Iteration 1 — VIEW (neg, pos, neg)
     // ============================================================
-    auto view_A = base_tensor.slice_view(
+    auto view_A = slice_view(
+        base_tensor,
         Slice(-1, -6, -1), // axis 0: reverse [4,3,2,1,0]
         Slice(1, 8, 2),    // axis 1: [1,3,5,7]
         Slice(-1, -6, -1)  // axis 2: reverse
@@ -1376,7 +1383,8 @@ int main()
     // ============================================================
     // Iteration 2 — COPY (pos, neg, pos)
     // ============================================================
-    auto copy_B = view_A.slice(
+    auto copy_B = slice(
+        view_A,
         Slice(0, 3),     // axis 0: first 3
         Slice(3, 0, -1), // axis 1: reverse subset
         Slice(0, 3)      // axis 2: shrink
@@ -1388,7 +1396,8 @@ int main()
     // ============================================================
     // Iteration 3 — VIEW (all negative)
     // ============================================================
-    auto view_C = copy_B.slice_view(
+    auto view_C = slice_view(
+        copy_B,
         Slice(-1, -4, -1),
         Slice(-1, -5, -2),
         Slice(-1, -4, -1));
@@ -1399,7 +1408,8 @@ int main()
     // ============================================================
     // Iteration 4 — COPY (mixed, axis collapse)
     // ============================================================
-    auto copy_D = view_C.slice(
+    auto copy_D = slice(
+        view_C,
         Slice(0, 2),      // axis 0
         Slice(1, -1, -1), // axis 1 (may shrink to 1)
         Slice(0, 1)       // axis 2 collapse
@@ -1411,7 +1421,8 @@ int main()
     // ============================================================
     // Iteration 5 — VIEW (final permutation)
     // ============================================================
-    auto view_E = copy_D.slice_view(
+    auto view_E = slice_view(
+        copy_D,
         Slice(-1, -3, -1),
         Slice(0, 2),
         Slice(-1, -2, -1));
@@ -1446,9 +1457,9 @@ int main()
     std::vector<size_t> dimB = {3, 2};
     tensor<int> B(dataB, dimB);
 
-    auto C = A.tensor_prod(B);
+    auto C = tensor_prod(A, B);
     std::cout << C << std::endl;
-    std::cout << C.reshape({6, 6}) << std::endl;
+    std::cout << reshape(C, {6, 6}) << std::endl;
     */
     /*
      std::vector<int> dataA = {
@@ -1473,12 +1484,14 @@ int main()
      // ---------- Views with negative indices ----------
      // reverse rows AND columns
 
-     auto vA = A.slice_view(
+     auto vA = slice_view(
+         A,
          Slice(-1, -4, -1), // rows reversed
          Slice(-1, -3, -1)  // cols reversed
      );
 
-     auto vB = B.slice_view(
+     auto vB = slice_view(
+         B,
          Slice(-1, -3, -1),
          Slice(-1, -3, -1));
 
@@ -1488,7 +1501,7 @@ int main()
                << vB << "\n\n";
 
      // ---------- Tensor product ----------
-     auto C = vA.tensor_prod(vB);
+     auto C = tensor_prod(vA, vB);
 
      std::cout << "C = vA tensor_prod vB:\n";
      std::cout << C << "\n";
@@ -1514,20 +1527,22 @@ int main()
     // ---------------- Views with mixed slicing ----------------
     // A: reverse first axis
 
-    auto vonA = A.slice_view(
-                     Slice(-1, -3, -1), // axis 0 reversed
-                     Slice(0, 1),
-                     Slice(0, 1))
-                    .copy();
+    auto vonA = copy(slice_view(
+        A,
+        Slice(-1, -3, -1), // axis 0 reversed
+        Slice(0, 1),
+        Slice(0, 1)));
 
     // B: normal slice (positive)
-    auto vonB = B.slice_view(
+    auto vonB = slice_view(
+        B,
         Slice(0, 2),
         Slice(0, 1),
         Slice(0, 1));
 
     // C: reverse first axis
-    auto vonC = C.slice_view(
+    auto vonC = slice_view(
+        C,
         Slice(-1, -3, -1),
         Slice(0, 1),
         Slice(0, 1));
@@ -1541,7 +1556,7 @@ int main()
 
     // ---------------- Triple tensor product ----------------
     // ((vA ⊗ vB) ⊗ vC)
-    auto T = vonA.tensor_prod(vonB).tensor_prod(vonC);
+    auto T = tensor_prod(tensor_prod(vonA, vonB), vonC);
 
     std::cout << "T = vA ⊗ vB ⊗ vC:\n";
     std::cout << T << std::endl;
@@ -1575,11 +1590,12 @@ int main()
 
     time_block("Massive slice (copy)", [&]()
                {
-        auto big_slice_copy = massive_tensor.slice_view(
+        auto big_slice_copy = copy(slice_view(
+            massive_tensor,
             Slice(-1, -101, -1),   // reverse first 100
             Slice(0, 200, 2),      // stride
             Slice(10, 40, 1)       // narrow
-        ).copy();
+        ));
         volatile int sink = big_slice_copy(0,0,0);
         (void)sink; });
 
@@ -1589,7 +1605,8 @@ int main()
 
     time_block("Massive slice_view", [&]()
                {
-        auto big_slice_view = massive_tensor.slice_view(
+        auto big_slice_view = slice_view(
+            massive_tensor,
             Slice(-1, -101, -1),
             Slice(0, 200, 2),
             Slice(10, 40, 1)
@@ -1604,19 +1621,22 @@ int main()
     time_block("Repeated view/copy chaining", [&]()
                {
 
-        auto v1 = massive_tensor.slice_view(
+        auto v1 = slice_view(
+            massive_tensor,
             Slice(-1, -151, -1),
             Slice(0, 200, 3),
             Slice(0, 50)
         );
 
-        auto c2 = v1.slice(
+        auto c2 = slice(
+            v1,
             Slice(10, 80),
             Slice(-1, -40, -2),
             Slice(5, 30)
         );
 
-        auto v3 = c2.slice_view(
+        auto v3 = slice_view(
+            c2,
             Slice(-1, -20, -1),
             Slice(0, 10),
             Slice(-1, -10, -1)
@@ -1643,7 +1663,7 @@ int main()
 
     time_block("Tensor product (2000 x 1500)", [&]()
                {
-        auto prod = smallA.tensor_prod(smallB);
+        auto prod = tensor_prod(smallA, smallB);
         volatile int sink = prod(0,0,0,0);
         (void)sink; });
 
@@ -1651,19 +1671,19 @@ int main()
     // 6. Triple Tensor Product (Views)
     // ============================================================
 
-    auto vA1 = smallA.slice_view(Slice(-1, -201, -1), Slice(0, 10));
-    auto vB1 = smallB.slice_view(Slice(0, 150), Slice(-1, -11, -1));
+    auto vA1 = slice_view(smallA, Slice(-1, -201, -1), Slice(0, 10));
+    auto vB1 = slice_view(smallB, Slice(0, 150), Slice(-1, -11, -1));
 
     std::vector<int> smallC_data(500);
     for (size_t i = 0; i < smallC_data.size(); ++i)
         smallC_data[i] = i % 7;
 
     tensor<int> smallC(smallC_data, {50, 10});
-    auto vC1 = smallC.slice_view(Slice(0, 50), Slice(0, 10));
+    auto vC1 = slice_view(smallC, Slice(0, 50), Slice(0, 10));
 
     time_block("Triple tensor product (views)", [&]()
                {
-        auto triple = vA1.tensor_prod(vB1).tensor_prod(vC1);
+        auto triple = tensor_prod(tensor_prod(vA1, vB1), vC1);
         volatile int sink = triple(0,0,0,0,0,0);
         (void)sink; });
 
@@ -1686,11 +1706,11 @@ int main()
 
     // Warm‑up
     {
-        auto tmp = big.slice_view(
+        auto tmp = copy(slice_view(
+                          big,
                           Slice(0, X, 1),
                           Slice(0, Y, 2),
-                          Slice(1, Z, 3))
-                       .copy();
+                          Slice(1, Z, 3)));
         volatile int sink = tmp(0, 0, 0);
         (void)sink;
     }
@@ -1698,18 +1718,20 @@ int main()
     // Timed
     time_block("C++ strided slice + copy", [&]()
                {
-    auto out = big.slice_view(
+    auto out = copy(slice_view(
+        big,
         Slice(0, X, 2),   // contiguous
         Slice(0, Y, 4),   // stride 2
         Slice(1, Z, 3)    // stride 3  ❗ not contiguous
-    ).copy();
+    ));
 
     volatile int sink = out(0,0,0);
     (void)sink; });
 
     time_block("C++ strided slice_view ONLY", [&]()
                {
-    auto view = big.slice_view(
+    auto view = slice_view(
+        big,
         Slice(0, X, 2),   // contiguous
         Slice(0, Y, 4),   // stride 2
         Slice(1, Z, 3)    // stride 3 (non-contiguous)
@@ -1729,7 +1751,8 @@ int main()
      std::cout << "Original tensor T (5,4,5,2):\n";
      std::cout << T << "\n\n";
 
-     auto V = T.slice_view(
+     auto V = slice_view(
+         T,
          Index(3),   // axis 0 → keep
          Index(2),   // axis 1 → REMOVE
          Index(4),   // axis 2 → keep
@@ -1771,7 +1794,7 @@ int main()
     Range r3({1, 0});    // trivial but still Range on axis 3
 
     // ---- 3. Apply slice (forces general / radix path) ----
-    auto out = t.slice(r0, s1, i2, r3);
+    auto out = slice(t, r0, s1, i2, r3);
 
     // ---- 4. Print result ----
     std::cout << "Sliced tensor shape: ";
@@ -1806,12 +1829,12 @@ int main()
     // Warm‑up (important for cache + branch predictor)
     // ========================================================
     {
-        auto warm = giant.slice_view(
+        auto warm = copy(slice_view(
+                             giant,
                              Slice(0, D0, 1),
                              Slice(0, D1, 2),
                              Slice(0, D2, 3),
-                             Slice(0, D3, 4))
-                        .copy();
+                             Slice(0, D3, 4)));
 
         volatile int sink = warm(0, 0, 0, 0);
         (void)sink;
@@ -1836,14 +1859,16 @@ int main()
     time_block("4D pathological slice chain", [&]()
                {
 
-        auto view0 = giant.slice(
+        auto view0 = slice(
+            giant,
             rg0,
             sl1,
             ix2,
             rg3
         );
 
-        auto copy1 = view0.slice(
+        auto copy1 = slice(
+            view0,
             Slice(0, 10),
             Slice(-1, -20, -1),
             Range({0, 2, 1, 3}),
@@ -1862,7 +1887,8 @@ int main()
        time_block("4D pathological slice (copy)", [&]()
                   {
 
-           auto out = giant.slice(
+           auto out = slice(
+               giant,
                rg0,
                sl1,
                ix2,
@@ -1879,7 +1905,8 @@ int main()
        time_block("4D pathological slice (view)", [&]()
                   {
 
-           auto out = giant.slice(
+           auto out = slice(
+               giant,
                rg0,
                sl1,
                ix2,
@@ -1922,11 +1949,12 @@ int main()
 
     time_block("Massive slice (copy)", [&]()
                {
-        tensor<int32_t> big_slice_copy = massive_tensor.slice_view(
+        tensor<int32_t> big_slice_copy = copy(slice_view(
+            massive_tensor,
             Slice(-1, -101, -1),   // reverse first 100
             Slice(0, 200, 2),      // stride
             Slice(10, 40, 1)       // narrow
-        ).copy();
+        ));
         volatile int sink = big_slice_copy(0,0,0);
         (void)sink; });
 
@@ -1936,7 +1964,8 @@ int main()
 
     time_block("Massive slice_view", [&]()
                {
-        auto big_slice_view = massive_tensor.slice_view(
+        auto big_slice_view = slice_view(
+            massive_tensor,
             Slice(-1, -101, -1),
             Slice(0, 200, 2),
             Slice(10, 40, 1)
@@ -1951,19 +1980,22 @@ int main()
     time_block("Repeated view/copy chaining", [&]()
                {
 
-        tensor<int32_t> v1 = massive_tensor.slice_view(
+        tensor<int32_t> v1 = slice_view(
+            massive_tensor,
             Slice(-1, -151, -1),
             Slice(0, 200, 3),
             Slice(0, 50)
         );
 
-        tensor<int32_t> c2 = v1.slice_view(
+        tensor<int32_t> c2 = copy(slice_view(
+            v1,
             Slice(10, 80),
             Slice(-1, -40, -2),
             Slice(5, 30)
-        ).copy();
+        ));
 
-        tensor<int32_t> v3 = c2.slice_view(
+        tensor<int32_t> v3 = slice_view(
+            c2,
             Slice(-1, -20, -1),
             Slice(0, 10),
             Slice(-1, -10, -1)
@@ -2051,14 +2083,16 @@ int main()
     // ============================================================
 
     // A slice → (2,5,4,2)
-    auto A_V = bigA.slice_view(
+    auto A_V = slice_view(
+        bigA,
         Slice(0, 1),   // 1
         Slice(20, 25), // 5
         Slice(0, 2)    // 2
     );
 
     // B slice → (2,5)
-    auto B_V = bigB.slice_view(
+    auto B_V = slice_view(
+        bigB,
         Slice(10, 15), // 5
         Slice(2, 3),   // 1
         Slice(0, 2)    // 2
@@ -2107,11 +2141,12 @@ int main()
 
     time_block("Massive slice (copy)", [&]()
                {
-    tensor<int32_t> big_slice_copy = massive_tensor.slice_view(
+    tensor<int32_t> big_slice_copy = copy(slice_view(
+        massive_tensor,
         Slice(-1, -101, -1),
         Slice(0, 200, 2),
         Slice(10, 40, 1)
-    ).copy();
+    ));
 
     //volatile int32_t sink = big_slice_copy(0,0,0);
    ; });
@@ -2122,7 +2157,8 @@ int main()
 
     time_block("Massive slice_view", [&]()
                {
-                   auto big_slice_view = massive_tensor.slice_view(
+                   auto big_slice_view = slice_view(
+                       massive_tensor,
                        Slice(-1, -101, -1),
                        Slice(0, 200, 2),
                        Slice(10, 40, 1));
@@ -2136,18 +2172,20 @@ int main()
 
     time_block("Repeated view/copy chaining", [&]()
                {
-                   tensor<int32_t> v1 = massive_tensor.slice_view(
+                   tensor<int32_t> v1 = slice_view(
+                       massive_tensor,
                        Slice(-1, -151, -1),
                        Slice(0, 200, 3),
                        Slice(0, 50));
 
-                   tensor<int32_t> c2 = v1.slice_view(
-                                              Slice(10, 80),
-                                              Slice(-1, -40, -2),
-                                              Slice(5, 30))
-                                            .copy();
+                   tensor<int32_t> c2 = copy(slice_view(
+                       v1,
+                       Slice(10, 80),
+                       Slice(-1, -40, -2),
+                       Slice(5, 30)));
 
-                   tensor<int32_t> v3 = c2.slice_view(
+                   tensor<int32_t> v3 = slice_view(
+                       c2,
                        Slice(-1, -20, -1),
                        Slice(0, 10),
                        Slice(-1, -10, -1));
@@ -2236,12 +2274,14 @@ int main()
     // Create slice_views
     // ============================================================
 
-    auto A_V = bigA.slice_view(
+    auto A_V = slice_view(
+        bigA,
         Slice(0, 1),
         Slice(20, 25),
         Slice(0, 2));
 
-    auto B_V = bigB.slice_view(
+    auto B_V = slice_view(
+        bigB,
         Slice(10, 15),
         Slice(2, 3),
         Slice(0, 2));
@@ -2256,13 +2296,13 @@ int main()
 
     auto C_V = A_V - B_V;
     auto D_V = (A_V * B_V);
-    tensor<int64_t> res_f = A_V.astype<int64_t>();
+    tensor<int64_t> res_f = astype<int64_t>(A_V);
 
     std::cout << "Result tensor:\n";
 
     std::cout << A_V << "\n\n";
     std::cout << res_f << std::endl;
-    std::cout << "Arg_max along axis 0 " << A_V.max({1}) << std::endl;
+    std::cout << "Arg_max along axis 0 " << max(A_V, {1}) << std::endl;
     std::cout << B_V << "\n\n";
 
     std::cout << "C_V" << C_V << "\n\n";

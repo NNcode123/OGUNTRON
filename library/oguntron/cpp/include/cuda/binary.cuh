@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cuda_runtime_api.h>
 #include <cuda/tensor_itr.cuh>
-#include <library/oguntron/cpp/Tensor/dtype.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/dtype.hpp>
 
 namespace gpu_itr
 {
