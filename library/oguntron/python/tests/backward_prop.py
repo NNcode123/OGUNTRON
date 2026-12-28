@@ -47,7 +47,7 @@ def backward_without_native_dump(loss):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Stress PyQml-Core elementwise operations and autograd."
+        description="Stress OGUNTRON elementwise operations and autograd."
     )
     parser.add_argument("--rows", type=int, default=10)
     parser.add_argument("--columns", type=int, default=10_000)

@@ -53,7 +53,7 @@ def build_inputs(shape_1, shape_2):
     data_1 = [i % 97 for i in range(size_1)]
     data_2 = [(i * 3) % 89 for i in range(size_2)]
 
-    # PyQML-Core
+    # OGUNTRON
     t1 = ogu.Tensor(data_1, dim=list(shape_1))
     t2 = ogu.Tensor(data_2, dim=list(shape_2))
 
@@ -146,7 +146,7 @@ for op in ops:
 
         print(f"\n{op.upper()} {s1}")
 
-        pyq_time = time_block("PyQML-Core", pyq_fn)
+        pyq_time = time_block("OGUNTRON", pyq_fn)
         np_time = time_block("NumPy", np_fn)
         torch_time = time_block("PyTorch", torch_fn)
 
@@ -182,7 +182,7 @@ for s1, s2 in einsum_shapes:
 
     print(f"\nMATMUL {s1}")
 
-    pyq_time = time_block("PyQML-Core", pyq_fn)
+    pyq_time = time_block("OGUNTRON", pyq_fn)
     np_time = time_block("NumPy", np_fn)
     torch_time = time_block("PyTorch", torch_fn)
 
@@ -207,8 +207,8 @@ print("\n========== SPEEDUP SUMMARY ==========")
 
 for i, label in enumerate(labels):
     print(f"\n{label}")
-    print(f"PyQML-Core vs NumPy: {results_np[i] / results_pyq[i]:.2f}x")
-    print(f"PyQML-Core vs PyTorch: {results_torch[i] / results_pyq[i]:.2f}x")
+    print(f"OGUNTRON vs NumPy: {results_np[i] / results_pyq[i]:.2f}x")
+    print(f"OGUNTRON vs PyTorch: {results_torch[i] / results_pyq[i]:.2f}x")
     print(f"PyTorch vs NumPy: {results_np[i] / results_torch[i]:.2f}x")
 
 
@@ -219,13 +219,13 @@ width = 0.25
 
 plt.figure(figsize=(16, 8))
 
-plt.bar(x - width, results_pyq, width, label="PyQML-Core")
+plt.bar(x - width, results_pyq, width, label="OGUNTRON")
 plt.bar(x, results_np, width, label="NumPy")
 plt.bar(x + width, results_torch, width, label="PyTorch")
 
 plt.xticks(x, labels, rotation=45, ha="right")
 plt.ylabel("Execution time (seconds)")
-plt.title("PyQML-Core vs NumPy vs PyTorch (CPU)")
+plt.title("OGUNTRON vs NumPy vs PyTorch (CPU)")
 plt.legend()
 
 plt.tight_layout()

@@ -39,9 +39,9 @@ namespace gpu_itr
     template <typename T, typename ReduceOp>
     __global__ void reduce_warp_impl(TensorItr<T> a,
                                       TensorItr<T> out,
-                                      ReducePlan plan,
                                       size_t a_size,
                                       size_t out_size,
+                                      ReducePlan plan,
                                       ReduceOp op);
 }
 
@@ -309,7 +309,7 @@ int main()
     const ReduceCheck reduce_warp_check = verify_reduce(
         reduce_out, reduce_cublas_ref, expected_reduce, [&]() {
             gpu_itr::reduce_warp_impl<float, SumOp><<<reduce_warp_grid, reduce_warp_block>>>(
-                reduce_itr, reduce_out_itr, reduce_plan, reduce_n, 1, sum_op);
+                reduce_itr, reduce_out_itr, reduce_n, 1, reduce_plan, sum_op);
         });
 
     const float reduce_ms = run_benchmark(start, stop, reduce_warmups, reduce_runs, [&]() {
@@ -320,7 +320,7 @@ int main()
 
     const float reduce_warp_ms = run_benchmark(start, stop, reduce_warmups, reduce_runs, [&]() {
         gpu_itr::reduce_warp_impl<float, SumOp><<<reduce_warp_grid, reduce_warp_block>>>(
-            reduce_itr, reduce_out_itr, reduce_plan, reduce_n, 1, sum_op);
+            reduce_itr, reduce_out_itr, reduce_n, 1, reduce_plan, sum_op);
     });
 
     float dot_result = 0.0f;

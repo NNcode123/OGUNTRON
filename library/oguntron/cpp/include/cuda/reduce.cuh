@@ -42,18 +42,20 @@ namespace gpu_itr {
 
     struct SumOp
     {
+        template <typename T = float>
 #ifdef __CUDACC__
         __host__ __device__
 #endif
-        float identity() const
+        T identity() const
         {
-            return 0.0f;
+            return T{0};
         }
 
+        template <typename T>
 #ifdef __CUDACC__
         __host__ __device__
 #endif
-        float combine(float left, float right) const
+        T combine(T left, T right) const
         {
             return left + right;
         }

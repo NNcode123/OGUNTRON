@@ -13,6 +13,21 @@ void broadcast(Arg& output, Args&&... args) {
 
     size_t cur_dim = std::max({(args.ndim)...});
 
+    ([&](auto& tensor) {
+        if (tensor.ndim < cur_dim) {
+            const size_t offset = cur_dim - tensor.ndim;
+            for (size_t i = tensor.ndim; i-- > 0;) {
+                tensor.dim[i + offset] = tensor.dim[i];
+                tensor.strides[i + offset] = tensor.strides[i];
+            }
+            for (size_t i = 0; i < offset; ++i) {
+                tensor.dim[i] = 1;
+                tensor.strides[i] = 0;
+            }
+            tensor.ndim = cur_dim;
+        }
+    }(std::forward<Args>(args)), ...);
+
      for (size_t dim_idx = cur_dim; dim_idx -- > 0; ) {
 
             size_t dim_size = std::max({(args.dim[dim_idx])...});
@@ -34,6 +49,7 @@ void broadcast(Arg& output, Args&&... args) {
                     else  {
 
                         tens_dim_size = dim_size;
+                        tensor.strides[dim_idx] = 0;
 
                     }
 
@@ -74,15 +90,19 @@ std::vector<size_t> resolve_broadcast_shape(const Args&... shapes)
 
     for (size_t dim_idx = cur_dim; dim_idx-- > 0;)
     {
-        size_t dim_size = std::max(
-            {(dim_idx < shapes.size() ? shapes[dim_idx] : size_t{1})...});
+        auto dim_at = [&](const auto& vec) -> size_t
+        {
+            const size_t offset = cur_dim - vec.size();
+            return dim_idx >= offset ? vec[dim_idx - offset] : size_t{1};
+        };
+
+        size_t dim_size = std::max({dim_at(shapes)...});
         
         output_dim[dim_idx] = dim_size;
 
         ([&](const auto& vec)
          {
-             const size_t tens_dim_size =
-                 dim_idx < vec.size() ? vec[dim_idx] : size_t{1};
+             const size_t tens_dim_size = dim_at(vec);
              if (tens_dim_size != dim_size && dim_size > 1 && tens_dim_size > 1)
              {
                  throw std::runtime_error("mismatching dimension");

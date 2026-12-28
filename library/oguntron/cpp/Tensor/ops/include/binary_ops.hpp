@@ -1,6 +1,7 @@
 #pragma once
 #include <library/oguntron/cpp/Tensor/ops/include/Tensor.hpp>
 #include <library/oguntron/cpp/Tensor/ops/include/dispatch_binary.hpp>
+#include <library/oguntron/cpp/Tensor/ops/include/factory_ops.hpp>
 #include <library/oguntron/cpp/include/cuda/binary.cuh>
 #include <type_traits>
 
@@ -30,6 +31,10 @@ template <typename R>
     requires std::is_arithmetic_v<std::decay_t<R>>
 inline Tensor operator+(const Tensor& t, R value)
 {
+    if (t.get_device() == Device::CUDA)
+    {
+        OGU_UNARY_DISPATCH(t.type(), return t + fill({}, static_cast<atype>(value), Device::CUDA);)
+    }
     return t.getTens(
         [&](auto& inner)
         {
@@ -41,6 +46,10 @@ template <typename R>
     requires std::is_arithmetic_v<std::decay_t<R>>
 inline Tensor operator-(const Tensor& t, R value)
 {
+    if (t.get_device() == Device::CUDA)
+    {
+        OGU_UNARY_DISPATCH(t.type(), return t - fill({}, static_cast<atype>(value), Device::CUDA);)
+    }
     return t.getTens(
         [&](auto& inner)
         {
@@ -52,6 +61,10 @@ template <typename R>
     requires std::is_arithmetic_v<std::decay_t<R>>
 inline Tensor operator*(const Tensor& t, R value)
 {
+    if (t.get_device() == Device::CUDA)
+    {
+        OGU_UNARY_DISPATCH(t.type(), return t * fill({}, static_cast<atype>(value), Device::CUDA);)
+    }
     return t.getTens(
         [&](auto& inner)
         {
@@ -63,6 +76,10 @@ template <typename R>
     requires std::is_arithmetic_v<std::decay_t<R>>
 inline Tensor operator/(const Tensor& t, R value)
 {
+    if (t.get_device() == Device::CUDA)
+    {
+        OGU_UNARY_DISPATCH(t.type(), return t / fill({}, static_cast<atype>(value), Device::CUDA);)
+    }
     return t.getTens(
         [&](auto& inner)
         {
@@ -74,6 +91,10 @@ template <typename R>
     requires std::is_arithmetic_v<std::decay_t<R>>
 inline Tensor operator+(R value, const Tensor& t)
 {
+    if (t.get_device() == Device::CUDA)
+    {
+        OGU_UNARY_DISPATCH(t.type(), return fill({}, static_cast<atype>(value), Device::CUDA) + t;)
+    }
     return t.getTens(
         [&](auto& inner)
         {
@@ -85,6 +106,10 @@ template <typename R>
     requires std::is_arithmetic_v<std::decay_t<R>>
 inline Tensor operator-(R value, const Tensor& t)
 {
+    if (t.get_device() == Device::CUDA)
+    {
+        OGU_UNARY_DISPATCH(t.type(), return fill({}, static_cast<atype>(value), Device::CUDA) - t;)
+    }
     return t.getTens(
         [&](auto& inner)
         {
@@ -96,6 +121,10 @@ template <typename R>
     requires std::is_arithmetic_v<std::decay_t<R>>
 inline Tensor operator*(R value, const Tensor& t)
 {
+    if (t.get_device() == Device::CUDA)
+    {
+        OGU_UNARY_DISPATCH(t.type(), return fill({}, static_cast<atype>(value), Device::CUDA) * t;)
+    }
     return t.getTens(
         [&](auto& inner)
         {
@@ -107,6 +136,10 @@ template <typename R>
     requires std::is_arithmetic_v<std::decay_t<R>>
 inline Tensor operator/(R value, const Tensor& t)
 {
+    if (t.get_device() == Device::CUDA)
+    {
+        OGU_UNARY_DISPATCH(t.type(), return fill({}, static_cast<atype>(value), Device::CUDA) / t;)
+    }
     return t.getTens(
         [&](auto& inner)
         {

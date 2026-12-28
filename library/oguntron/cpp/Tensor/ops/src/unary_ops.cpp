@@ -74,14 +74,26 @@ Tensor unbroadcast(const Tensor& in, const std::vector<size_t>& old_shape)
         return in;
     }
 
+    if (old_shape.size() > original_shape.size())
+    {
+        throw std::invalid_argument("Target unbroadcast shape rank exceeds tensor rank");
+    }
+
+    const size_t offset = original_shape.size() - old_shape.size();
     std::vector<int> broadcast_axes;
 
     for (size_t axis = 0; axis < original_shape.size(); ++axis)
     {
-        if (original_shape[axis] != 1 && old_shape[axis] == 1)
+        const size_t old_dim = axis >= offset ? old_shape[axis - offset] : size_t{1};
+        if (original_shape[axis] != 1 && old_dim == 1)
         {
             broadcast_axes.push_back(static_cast<int>(axis));
         }
+    }
+
+    if (broadcast_axes.empty())
+    {
+        return in;
     }
 
     return sum(in, broadcast_axes);

@@ -173,9 +173,9 @@ def run_benchmark(warmup, iterations, rounds, batch_size, seed):
 
     pyq_median = statistics.median(pyq_timings)
     torch_median = statistics.median(torch_timings)
-    print(f"PyQML-Core backward: {pyq_median:.4f} ms")
-    print(f"PyTorch backward:    {torch_median:.4f} ms")
-    print(f"PyTorch / PyQML-Core: {torch_median / pyq_median:.2f}x")
+    print(f"OGUNTRON backward: {pyq_median:.4f} ms")
+    print(f"PyTorch backward:  {torch_median:.4f} ms")
+    print(f"PyTorch / OGUNTRON: {torch_median / pyq_median:.2f}x")
 
 
 def main():

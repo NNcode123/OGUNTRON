@@ -235,7 +235,7 @@ def benchmark_pair(
     for round_index in range(rounds):
 
         if round_index % 2 == 0:
-            # PyQML-Core first.
+            # OGUNTRON first.
             with torch.cuda.stream(stream):
                 pyq_ms, pyq_output = measure_batch(
                     pyq_operation, stream, iterations
@@ -294,7 +294,7 @@ def plot_results(results):
     for axis, (dtype_name, _, _, _) in zip(axes.flat, DTYPES):
         for operation_name, color in colors.items():
             for backend, linestyle, marker in (
-                ("PyQML-Core", "-", "o"),
+                ("OGUNTRON", "-", "o"),
                 ("PyTorch", "--", "x"),
             ):
                 line, = axis.plot(
@@ -380,7 +380,7 @@ def benchmark_cuda_operations(
     results = {
         dtype_name: {
             operation_name: {
-                "PyQML-Core": [],
+                "OGUNTRON": [],
                 "PyTorch": [],
             }
             for operation_name in OPERATIONS
@@ -388,7 +388,7 @@ def benchmark_cuda_operations(
         for dtype_name, _, _, _ in DTYPES
     }
 
-    for dtype_name, numpy_dtype, pyqml_dtype, torch_dtype in DTYPES:
+    for dtype_name, numpy_dtype, oguntron_dtype, torch_dtype in DTYPES:
 
         for shape in SHAPES:
 
@@ -400,14 +400,14 @@ def benchmark_cuda_operations(
             left = ogu.Tensor(
                 left_values,
                 dim=list(shape),
-                type=pyqml_dtype,
+                type=oguntron_dtype,
                 device=ogu.Device.cuda,
             )
 
             right = ogu.Tensor(
                 right_values,
                 dim=list(shape),
-                type=pyqml_dtype,
+                type=oguntron_dtype,
                 device=ogu.Device.cuda,
             )
 
@@ -425,7 +425,7 @@ def benchmark_cuda_operations(
             stream.synchronize()
 
             for operation_name, (
-                pyqml_operation,
+                oguntron_operation,
                 _,
                 numpy_operation,
             ) in OPERATIONS.items():
@@ -438,7 +438,7 @@ def benchmark_cuda_operations(
                     numpy_operation,
                 )
 
-                pyq_operation = lambda: pyqml_operation(left, right)
+                pyq_operation = lambda: oguntron_operation(left, right)
 
                 torch_operation = lambda: apply_torch_operation(
                     operation_name,
@@ -449,9 +449,9 @@ def benchmark_cuda_operations(
 
                 # Correctness checks happen outside timed regions.
                 with torch.cuda.stream(stream):
-                    pyqml_result = pyq_operation()
+                    oguntron_result = pyq_operation()
 
-                pyq_actual = ogu.to_numpy(pyqml_result)
+                pyq_actual = ogu.to_numpy(oguntron_result)
 
                 with torch.cuda.stream(stream):
                     torch_result = torch_operation()
@@ -488,7 +488,7 @@ def benchmark_cuda_operations(
                 )
 
                 results[dtype_name][operation_name][
-                    "PyQML-Core"
+                    "OGUNTRON"
                 ].append(pyq_ms)
 
                 results[dtype_name][operation_name][
@@ -514,7 +514,7 @@ def benchmark_cuda_operations(
                 )
 
                 print(
-                    f"  PyQML-Core: {pyq_ms:.5f} ms "
+                    f"  OGUNTRON:   {pyq_ms:.5f} ms "
                     f"({pyq_bandwidth:.2f} GB/s)"
                 )
 

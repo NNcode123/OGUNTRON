@@ -4,7 +4,9 @@
 #include <library/oguntron/cpp/Tensor/ops/include/dispatch.hpp>
 #include <library/oguntron/cpp/Tensor/ops/include/dispatch_unary.hpp>
 #include <library/oguntron/cpp/Tensor/ops/include/factory_ops.hpp>
+#include <library/oguntron/cpp/include/cuda/matmul.cuh>
 #include <library/oguntron/cpp/src/tensor_impl_cpu/binary_ops.hpp>
+#include <stdexcept>
 
 #ifdef OGU_HAS_CUDA
 #include <library/oguntron/cpp/include/cuda/cuda_utils.hpp>
@@ -233,10 +235,68 @@ Tensor einsum_(const Tensor& a,
                const std::vector<int>& axes_a,
                const std::vector<int>& axes_b)
 {
-    return bin_op(a,
-                  b,
-                  [&](auto& t_1, auto& t_2)
-                  {
-                      return einsum(t_1, t_2, axes_a, axes_b);
-                  });
+    if (a.get_device() != b.get_device())
+    {
+        throw std::runtime_error("Tensors must be on the same device");
+    }
+
+    switch (a.get_device())
+    {
+    case Device::CPU:
+        return bin_op(a,
+                      b,
+                      [&](auto& t_1, auto& t_2)
+                      {
+                          return einsum(t_1, t_2, axes_a, axes_b);
+                      });
+    case Device::CUDA:
+#ifdef OGU_HAS_CUDA
+        if (a.ndim() != 2 || b.ndim() != 2 ||
+            axes_a != std::vector<int>{1} || axes_b != std::vector<int>{0})
+        {
+            throw std::invalid_argument(
+                "CUDA einsum_ currently supports 2D matrix multiplication only");
+        }
+        if (a.shape()[1] != b.shape()[0])
+        {
+            throw std::invalid_argument("Incompatible matrix dimensions for CUDA einsum_");
+        }
+        {
+            const size_t M = a.shape()[0];
+            const size_t K = a.shape()[1];
+            const size_t N = b.shape()[1];
+            const DType output_type =
+                static_cast<int>(a.type()) > static_cast<int>(b.type())
+                    ? a.type()
+                    : b.type();
+            Tensor output = empty({M, N}, Device::CUDA, output_type);
+            const size_t out_size = output.get_size();
+            if (out_size == 0)
+            {
+                return output;
+            }
+            OGU_BINARY_DISPATCH(
+                a,
+                b,
+                using output_element = gpu_itr::binary_result_t<type1, type2>;
+                gpu_itr::launch_matmul(
+                    a.get_tensor_itr<type1>(),
+                    b.get_tensor_itr<type2>(),
+                    output.get_tensor_itr<output_element>(),
+                    out_size,
+                    M,
+                    N,
+                    K,
+                    a.strides()[0],
+                    a.strides()[1],
+                    b.strides()[0],
+                    b.strides()[1]););
+            return output;
+        }
+#else
+        throw std::runtime_error("CUDA einsum_ requested, but CUDA support is disabled");
+#endif
+    }
+
+    throw std::invalid_argument("Unsupported tensor device");
 }

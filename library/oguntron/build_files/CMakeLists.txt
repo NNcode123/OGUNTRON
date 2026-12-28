@@ -87,7 +87,11 @@ add_executable(test
     ${CPP_DIR}/Tensor/Autograd/grad_helper.cpp
 )
 if(USE_CUDA)
-    target_sources(test PRIVATE ${CPP_DIR}/src/tensor_impl_cuda/factory_funcs.cu)
+    target_sources(test PRIVATE
+        ${CPP_DIR}/src/tensor_impl_cuda/factory_funcs.cu
+        ${CPP_DIR}/src/tensor_impl_cuda/gpu_reduce_op.cu
+        ${CPP_DIR}/src/tensor_impl_cuda/matmul.cu
+    )
     oguntron_configure_cuda_target(test)
 endif()
 add_executable(allocator_stress ${CPP_DIR}/src/test.cpp ${CPP_DIR}/src/Allocator.cpp)
@@ -102,6 +106,8 @@ if(USE_CUDA)
             ${CPP_DIR}/Tensor/ops/src/reduce_ops.cpp
             ${CPP_DIR}/Tensor/ops/src/factory_ops.cpp
             ${CPP_DIR}/src/tensor_impl_cuda/factory_funcs.cu
+            ${CPP_DIR}/src/tensor_impl_cuda/gpu_reduce_op.cu
+            ${CPP_DIR}/src/tensor_impl_cuda/matmul.cu
             ${CPP_DIR}/Tensor/ops/src/grad_utils.cpp
             ${CPP_DIR}/Tensor/Autograd/grad_helper.cpp
         )
@@ -142,7 +148,11 @@ if(EXISTS "${BINDINGS_DIR}/tens_test.cpp")
     target_link_libraries(test_2 PRIVATE pybind11::module)
     target_link_libraries(test_2 PRIVATE CUDA::cudart)
     if(USE_CUDA)
-        target_sources(test_2 PRIVATE ${CPP_DIR}/src/tensor_impl_cuda/factory_funcs.cu)
+        target_sources(test_2 PRIVATE
+            ${CPP_DIR}/src/tensor_impl_cuda/factory_funcs.cu
+            ${CPP_DIR}/src/tensor_impl_cuda/gpu_reduce_op.cu
+            ${CPP_DIR}/src/tensor_impl_cuda/matmul.cu
+        )
         oguntron_configure_cuda_target(test_2)
     endif()
 endif()
@@ -170,6 +180,8 @@ set(OGUNTRON_SOURCES
 if(USE_CUDA)
     list(APPEND OGUNTRON_SOURCES
         ${CPP_DIR}/src/tensor_impl_cuda/factory_funcs.cu
+        ${CPP_DIR}/src/tensor_impl_cuda/gpu_reduce_op.cu
+        ${CPP_DIR}/src/tensor_impl_cuda/matmul.cu
         ${CPP_DIR}/src/tensor_impl_cuda/slice.cu
         ${CPP_DIR}/src/tensor_impl_cuda/MEM_LOGGER.cu
     )

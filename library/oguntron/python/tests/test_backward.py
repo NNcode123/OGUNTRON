@@ -146,7 +146,7 @@ def main():
     parser = argparse.ArgumentParser(
         description=(
             "Train and evaluate an approximately 100,000-parameter MNIST MLP "
-            "with PyQml-Core."
+            "with OGUNTRON."
         )
     )
     parser.add_argument(

@@ -1,4 +1,6 @@
 #include <cuda/matmul.cuh>
+#include <library/oguntron/cpp/include/cuda/binary.cuh>
+#include <stdexcept>
 
 
 
@@ -72,7 +74,7 @@ namespace gpu_itr {
 
                     if (a_row < M && inter_dim < K) {
 
-                        A[4*warp+q][lane] = a_ptr[a_row * stride_a_1 + inter_dim * stride_a_2];
+                        A[4*warp+q][lane] = a_ptr[static_cast<int64_t>(a_row) * stride_a_1 + static_cast<int64_t>(inter_dim) * stride_a_2];
 
                     }
 
@@ -86,7 +88,7 @@ namespace gpu_itr {
 
                     if (b_col < N && inter_dim < K ) {
 
-                        B[4*warp+q][lane] = b_ptr[inter_dim*stride_b_1 + b_col*stride_b_2];
+                        B[4*warp+q][lane] = b_ptr[static_cast<int64_t>(inter_dim) * stride_b_1 + static_cast<int64_t>(b_col) * stride_b_2];
 
                     }
 
@@ -281,6 +283,39 @@ namespace gpu_itr {
         
         
 
+    template <typename U, typename V, typename R>
+    void launch_matmul(TensorItr<U> a,
+                       TensorItr<V> b,
+                       TensorItr<R> out,
+                       size_t out_size,
+                       size_t M,
+                       size_t N,
+                       size_t K,
+                       int64_t stride_a_1,
+                       int64_t stride_a_2,
+                       int64_t stride_b_1,
+                       int64_t stride_b_2)
+    {
+        if (out_size == 0 || M == 0 || N == 0)
+        {
+            return;
+        }
+
+        const size_t grid_x = (M + 31) / 32;
+        const size_t grid_y = (N + 31) / 32;
+        if (grid_x > MAXBLOCKS || grid_y > MAXBLOCKS)
+        {
+            throw std::runtime_error("CUDA matmul launch exceeds MAXBLOCKS");
+        }
+
+        matmul<U, V, R><<<dim3(static_cast<unsigned int>(grid_x),
+                               static_cast<unsigned int>(grid_y),
+                               1),
+                           dim3(128, 1, 1)>>>(
+            a, b, out, out_size, M, N, K, stride_a_1, stride_a_2, stride_b_1, stride_b_2);
+        CUDA_CHECK(cudaGetLastError());
+    }
+
     template __global__ void matmul<float, float, float>(
         TensorItr<float> a,
         TensorItr<float> b,
@@ -293,6 +328,38 @@ namespace gpu_itr {
         int64_t stride_a_2,
         int64_t stride_b_1,
         int64_t stride_b_2);
+
+#define OGU_INSTANTIATE_LAUNCH_MATMUL_PAIR(U, V)                                                   \
+    template void launch_matmul<U, V, binary_result_t<U, V>>(                                      \
+        TensorItr<U>,                                                                              \
+        TensorItr<V>,                                                                              \
+        TensorItr<binary_result_t<U, V>>,                                                          \
+        size_t,                                                                                    \
+        size_t,                                                                                    \
+        size_t,                                                                                    \
+        size_t,                                                                                    \
+        int64_t,                                                                                   \
+        int64_t,                                                                                   \
+        int64_t,                                                                                   \
+        int64_t);
+
+#define OGU_INSTANTIATE_LAUNCH_MATMUL_ROW(U)                                                       \
+    OGU_INSTANTIATE_LAUNCH_MATMUL_PAIR(U, int8_t)                                                  \
+    OGU_INSTANTIATE_LAUNCH_MATMUL_PAIR(U, int16_t)                                                 \
+    OGU_INSTANTIATE_LAUNCH_MATMUL_PAIR(U, int32_t)                                                 \
+    OGU_INSTANTIATE_LAUNCH_MATMUL_PAIR(U, int64_t)                                                 \
+    OGU_INSTANTIATE_LAUNCH_MATMUL_PAIR(U, float)                                                   \
+    OGU_INSTANTIATE_LAUNCH_MATMUL_PAIR(U, double)
+
+    OGU_INSTANTIATE_LAUNCH_MATMUL_ROW(int8_t)
+    OGU_INSTANTIATE_LAUNCH_MATMUL_ROW(int16_t)
+    OGU_INSTANTIATE_LAUNCH_MATMUL_ROW(int32_t)
+    OGU_INSTANTIATE_LAUNCH_MATMUL_ROW(int64_t)
+    OGU_INSTANTIATE_LAUNCH_MATMUL_ROW(float)
+    OGU_INSTANTIATE_LAUNCH_MATMUL_ROW(double)
+
+#undef OGU_INSTANTIATE_LAUNCH_MATMUL_ROW
+#undef OGU_INSTANTIATE_LAUNCH_MATMUL_PAIR
 
     }
 

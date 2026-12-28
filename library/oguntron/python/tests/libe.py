@@ -35,7 +35,7 @@ li4 = [100,100,100]
 #tens_list = ogu.Tensor(li3, li4)
 #print(tens_list)
 
-#pyqml tensor and astype funcs 
+#oguntron tensor and astype funcs 
 
 
 tens_1 = ogu.Tensor(li3,dim = [100,100,100], type = ogu.float32)
@@ -72,7 +72,7 @@ print(tens.dtype)
 
 
  
-# This benchmark exercises tensor addition through the pyqml binding layer to estimate the
+# This benchmark exercises tensor addition through the oguntron binding layer to estimate the
 # cost of native elementwise arithmetic on a fixed-size workload.
 def add():
     tens_2 = ogu.arange(0,1000000,1) + ogu.arange(0,1000000,1)
